@@ -1,20 +1,23 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DEFAULT_SERVER, loadServerUrl, saveServerUrl } from './src/data/settings';
+import { TrackScreen } from './src/ui/TrackScreen';
 
 export default function App() {
+  const [serverUrl, setServerUrl] = useState<string | null>(null);
+  useEffect(() => { loadServerUrl().then(setServerUrl, () => setServerUrl(DEFAULT_SERVER)); }, []);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <SafeAreaProvider>
       <StatusBar style="auto" />
-    </View>
+      {serverUrl ? (
+        <TrackScreen
+          key={serverUrl}
+          serverUrl={serverUrl}
+          onServerChange={(url) => { setServerUrl(url); void saveServerUrl(url); }}
+        />
+      ) : null}
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
