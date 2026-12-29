@@ -49,7 +49,7 @@ type HeaderProps = { group: MonthGroup; searching: boolean; partial: boolean; th
 export const MonthHeader = memo(function MonthHeader({ group, searching, partial, theme }: HeaderProps) {
   const { totals } = group;
   const notes = [
-    partial && !searching ? 'So far. Still loading' : '',
+    partial && !searching ? 'So far, more to load' : '',
     totals.pending ? `Includes ${totals.pending} pending` : '',
     totals.uncounted ? `${totals.uncounted} not counted` : '',
   ].filter(Boolean).join(' · ');

@@ -57,7 +57,14 @@ export function useTrack(serverUrl: string) {
         if (retry) { clearTimeout(retry); retry = null; }
         setStatus((s) => ({ ...s, phase: 'syncing' }));
         try {
-          await sync({ onPage: drawSoon, verify: byHand });
+          await sync({
+            verify: byHand,
+            onPage: () => {
+              // A page arrived, so whatever was wrong is over, even if more is still to come.
+              setStatus((s) => (s.problem ? { ...s, problem: null } : s));
+              drawSoon();
+            },
+          });
           failures = 0;
           await draw();
           if (!closed) setStatus((s) => ({ ...s, phase: 'idle', problem: null }));

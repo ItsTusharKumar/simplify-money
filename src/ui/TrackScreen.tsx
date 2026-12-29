@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatMoney } from '../core/money';
 import { groupByMonth, totalsOf, type MonthGroup } from '../core/months';
@@ -134,7 +134,7 @@ export function TrackScreen({ serverUrl, onServerChange }: {
           getItemType={(item) => item.type}
           stickyHeaderIndices={monthAt}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          onScrollBeginDrag={Keyboard.dismiss}
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} />}
           ListEmptyComponent={<Empty loading={transactions === null || (status.phase === 'syncing' && !all.length)}
             searching={searching} complete={complete} query={query} />}

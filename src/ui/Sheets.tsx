@@ -5,7 +5,7 @@ import { exponentOf, formatMoney } from '../core/money';
 import type { Txn } from '../core/normalize';
 import { humanize, merchantName } from '../core/text';
 import { dateTimeLabel, parseInstant } from '../core/time';
-import { cleanServerUrl, DEFAULT_SERVER } from '../data/settings';
+import { cleanServerUrl } from '../data/settings';
 import type { Account, Store } from '../data/store';
 import { amountText, findAccount, originalAmount, whyNotCounted } from './describe';
 import { useTheme } from './theme';
@@ -103,7 +103,7 @@ export function ServerSheet({ url, onSave, onClose }: {
   return (
     <Sheet title="Server" onClose={onClose}>
       <Text style={[styles.value, { color: theme.ink }]}>
-        On an emulator use {DEFAULT_SERVER}. On a real phone, use the computer’s Wi-Fi address,
+        On an Android emulator use http://10.0.2.2:4010. On a real phone, use the computer’s Wi-Fi address,
         like 192.168.1.20:4010. Each server’s history is kept separately on this phone.
       </Text>
       <TextInput
