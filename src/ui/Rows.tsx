@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatMoney } from '../core/money';
 import type { MonthGroup } from '../core/months';
 import type { Txn } from '../core/normalize';
@@ -44,7 +44,7 @@ export const DayRow = memo(function DayRow({ label, theme }: { label: string; th
   return <Text style={[styles.day, { color: theme.muted }]}>{label}</Text>;
 });
 
-/** Totals are shown only once the whole history is here. Until then they would be a wrong number. */
+/** Until the whole history is here, totals are grey, say "so far" and show that they are still loading. */
 export type TotalsState = 'ready' | 'loading' | 'stopped';
 
 type HeaderProps = { group: MonthGroup; searching: boolean; state: TotalsState; theme: Theme };
@@ -58,7 +58,6 @@ export const MonthHeader = memo(function MonthHeader({ group, searching, state, 
   ].filter(Boolean).join(' · ');
   return (
     <View accessible accessibilityRole="header"
-      accessibilityLabel={ready ? undefined : `${monthLabel(group.month)}, totals not ready yet`}
       style={[styles.month, { backgroundColor: theme.raised, borderColor: theme.line }]}>
       <View style={styles.monthTop}>
         <Text style={[styles.monthName, { color: theme.ink }]}>{monthLabel(group.month)}</Text>
@@ -67,9 +66,18 @@ export const MonthHeader = memo(function MonthHeader({ group, searching, state, 
         </Text>
       </View>
       <View style={styles.totals}>
-        <Total label="Spent" value={formatMoney(totals.spend)} state={state} color={theme.ink} theme={theme} />
-        <Total label="Earned" value={formatMoney(totals.income)} state={state} color={theme.income} theme={theme} />
+        <Total label="Spent" value={formatMoney(totals.spend)} ready={ready} color={theme.ink} theme={theme} />
+        <Total label="Earned" value={formatMoney(totals.income)} ready={ready} color={theme.income} theme={theme} />
       </View>
+      {state === 'loading' ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="small" color={theme.accent} />
+          <Text style={[styles.small, { color: theme.muted }]}>Still loading, these amounts will change</Text>
+        </View>
+      ) : null}
+      {state === 'stopped' ? (
+        <Text style={[styles.small, { color: theme.warning }]}>Not complete yet, these amounts will change</Text>
+      ) : null}
       {ready && totals.refunds ? (
         <Text style={[styles.small, { color: theme.muted }]}>Earned includes {formatMoney(totals.refunds)} in refunds</Text>
       ) : null}
@@ -78,15 +86,13 @@ export const MonthHeader = memo(function MonthHeader({ group, searching, state, 
   );
 });
 
-function Total({ label, value, state, color, theme }: {
-  label: string; value: string; state: TotalsState; color: string; theme: Theme;
+function Total({ label, value, ready, color, theme }: {
+  label: string; value: string; ready: boolean; color: string; theme: Theme;
 }) {
   return (
     <View style={styles.total}>
-      <Text style={[styles.small, { color: theme.muted }]}>{label}</Text>
-      {state === 'ready' ? <Text style={[styles.totalValue, { color }]}>{value}</Text>
-        : state === 'loading' ? <View style={[styles.skeleton, { backgroundColor: theme.line }]} />
-          : <Text style={[styles.waiting, { color: theme.muted }]}>Not ready</Text>}
+      <Text style={[styles.small, { color: theme.muted }]}>{ready ? label : `${label} so far`}</Text>
+      <Text style={[styles.totalValue, { color: ready ? color : theme.muted }]}>{value}</Text>
     </View>
   );
 }
@@ -104,8 +110,6 @@ const styles = StyleSheet.create({
   monthName: { fontSize: 17, fontWeight: '700' },
   totals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
   total: { flexGrow: 1, flexBasis: 130 },
-  // Both stand in for one line of totalValue, so nothing moves when the number arrives.
-  skeleton: { height: 16, width: 112, borderRadius: 4, marginVertical: 4 },
-  waiting: { fontSize: 14, lineHeight: 24 },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   totalValue: { lineHeight: 24, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

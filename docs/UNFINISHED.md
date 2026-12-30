@@ -6,8 +6,8 @@
   only a screen reader.
 - **Sync runs only while the app is open.** It resumes after a kill, but there is no background job.
 - **The first sync takes about 45 seconds** against the mock server, because pages must be fetched in
-  order and some are slow. The newest month shows after the first page, and month totals show a loading
-  placeholder until the end, so nobody reads a half-finished number.
+  order and some are slow. The newest month shows after the first page. Until the end, month totals are
+  grey, say "so far" and show that they are still loading.
 - **A connection that comes back is noticed by retrying** every 3 to 12 seconds, not by listening to the
   phone's network state.
 - **Budgets live only on this phone,** because the API has nowhere to save them. There is no alert when one is

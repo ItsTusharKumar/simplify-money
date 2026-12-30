@@ -141,7 +141,7 @@ export function TrackScreen({ serverUrl, onServerChange }: {
         <Text accessibilityLiveRegion="polite" style={[styles.summary, { color: theme.muted }]}>
           {complete
             ? `${found.length} found · Spent ${formatMoney(foundTotals.spend)} · Earned ${formatMoney(foundTotals.income)}`
-            : `${found.length} found so far. Totals will show once your full history is here.`}
+            : `${found.length} found so far · Spent ${formatMoney(foundTotals.spend)} · Earned ${formatMoney(foundTotals.income)} · Not complete yet`}
         </Text>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.months} contentContainerStyle={styles.monthsRow}>

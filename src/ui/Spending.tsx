@@ -68,7 +68,7 @@ export function SpendingSheet({ txns, months, complete, budgets, onBudget, onOpe
   const categories = useMemo(() =>
     [...new Set(txns.filter((t) => t.direction === 'debit' && !t.isOwnTransfer).map(categoryOf))], [txns]);
 
-  // The same rule as the month totals: no number until it is the right one.
+  // Half-loaded spending would look safely under budget when it is not.
   if (!complete || !newest) {
     return (
       <Sheet title="Spending" onClose={onClose}>
