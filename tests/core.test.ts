@@ -89,6 +89,15 @@ describe('totals', () => {
     ].map(txn));
     expect(totals).toMatchObject({ spend: 2000, pending: 1, uncounted: 1 });
   });
+  it('keeps refunds in income, as the checkpoint does, and says how much they are', () => {
+    const totals = totalsOf([
+      row('a', { direction: 'credit', category: 'SALARY', amount_minor: 9000 }),
+      row('b', { direction: 'credit', category: 'REFUND', amount_minor: 400 }),
+      legacy('c', { type: 'CR', category: 'REFUND', amount: '3.00' }),
+      row('d', { direction: 'credit', category: 'REFUND', amount_minor: 50, status: 'FAILED' }),
+    ].map(txn));
+    expect(totals).toMatchObject({ income: 9700, refunds: 700, uncounted: 1 });
+  });
   it('groups by Indian month', () => {
     const groups = groupByMonth([
       row('a', { occurred_at: '2026-08-31T21:00:00Z' }), row('b', { occurred_at: '2026-08-31T18:20:00Z' }),

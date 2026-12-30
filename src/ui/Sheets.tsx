@@ -7,7 +7,7 @@ import { humanize, merchantName } from '../core/text';
 import { dateTimeLabel, parseInstant } from '../core/time';
 import { cleanServerUrl } from '../data/settings';
 import type { Account, Store } from '../data/store';
-import { amountText, findAccount, originalAmount, whyNotCounted } from './describe';
+import { amountText, countingNote, findAccount, originalAmount } from './describe';
 import { useTheme } from './theme';
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -64,7 +64,7 @@ export function DetailSheet({ txn, accounts, store, onClose }: {
   const otherSide = raw?.counterparty?.account_id ?? raw?.linked_account;
   const rate = txn.currency !== 'INR' && txn.inrMinor !== null && txn.amountMinor > 0
     ? formatMoney(Math.round(txn.inrMinor / (txn.amountMinor / 10 ** exponentOf(txn.currency)))) : null;
-  const note = whyNotCounted(txn);
+  const note = countingNote(txn);
 
   return (
     <Sheet title={txn.direction === 'debit' ? 'Money out' : 'Money in'} onClose={onClose}>

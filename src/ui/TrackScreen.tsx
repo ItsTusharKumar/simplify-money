@@ -9,7 +9,7 @@ import { humanize, searchKey } from '../core/text';
 import { dayKey, dayLabel, monthLabel, monthShort, timeLabel } from '../core/time';
 import { useTrack, type SyncStatus } from '../data/useTrack';
 import { accountName } from './describe';
-import { DayRow, MonthHeader, TxnRow } from './Rows';
+import { DayRow, MonthHeader, TxnRow, type TotalsState } from './Rows';
 import { DetailSheet, ServerSheet } from './Sheets';
 import { useTheme } from './theme';
 
@@ -49,6 +49,7 @@ export function TrackScreen({ serverUrl, onServerChange }: {
 
   const all = transactions ?? EMPTY;
   const complete = status.lastSyncedAt !== null;
+  const totalsState: TotalsState = complete ? 'ready' : status.problem ? 'stopped' : 'loading';
   const wanted = searchKey(useDeferredValue(query));
   const searching = wanted !== '';
 
@@ -82,11 +83,11 @@ export function TrackScreen({ serverUrl, onServerChange }: {
 
   const renderItem = useCallback(({ item }: { item: Item }) => {
     if (item.type === 'month') {
-      return <MonthHeader group={item.group} searching={searching} partial={!complete} theme={theme} />;
+      return <MonthHeader group={item.group} searching={searching} state={totalsState} theme={theme} />;
     }
     if (item.type === 'day') return <DayRow label={item.label} theme={theme} />;
     return <TxnRow txn={item.txn} account={accountName(accounts, item.txn.accountRef)} theme={theme} onOpen={open} />;
-  }, [accounts, complete, open, searching, theme]);
+  }, [accounts, open, searching, theme, totalsState]);
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
@@ -112,7 +113,9 @@ export function TrackScreen({ serverUrl, onServerChange }: {
       </View>
       {searching ? (
         <Text accessibilityLiveRegion="polite" style={[styles.summary, { color: theme.muted }]}>
-          {found.length} found · Spent {formatMoney(foundTotals.spend)} · Earned {formatMoney(foundTotals.income)}
+          {complete
+            ? `${found.length} found · Spent ${formatMoney(foundTotals.spend)} · Earned ${formatMoney(foundTotals.income)}`
+            : `${found.length} found so far. Totals will show once your full history is here.`}
         </Text>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.months} contentContainerStyle={styles.monthsRow}>

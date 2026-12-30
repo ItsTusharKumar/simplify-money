@@ -1,5 +1,5 @@
 import { formatMoney } from '../core/money';
-import { treatmentOf } from '../core/months';
+import { isRefund, treatmentOf } from '../core/months';
 import type { Txn } from '../core/normalize';
 import { humanize, merchantName } from '../core/text';
 import { dayLabel, timeLabel } from '../core/time';
@@ -21,9 +21,11 @@ export function amountText(t: Txn): string {
 export const originalAmount = (t: Txn) =>
   t.currency === 'INR' ? null : formatMoney(t.amountMinor, t.currency);
 
-export function whyNotCounted(t: Txn): string | null {
+export function countingNote(t: Txn): string | null {
   switch (treatmentOf(t)) {
-    case 'counted': return null;
+    case 'counted': return isRefund(t)
+      ? 'A refund is your own money coming back. It is inside the Earned total, and that total says how much is refunds.'
+      : null;
     case 'own-transfer': return 'Moved between your own accounts, so it is not counted as spent or earned.';
     case 'no-rupee-value': return `Not in your totals: we do not have a rupee value for this ${t.currency} payment.`;
     case 'not-settled': return `Not in your totals: the bank marked this ${humanize(t.status).toLowerCase()}.`;

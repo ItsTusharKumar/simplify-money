@@ -3,6 +3,8 @@ import type { Txn } from './normalize';
 export type Totals = {
   spend: number;
   income: number;
+  /** Part of income that is our own money coming back, not money earned. */
+  refunds: number;
   count: number;
   /** Part of spend/income that the bank has not settled and may still change. */
   pending: number;
@@ -22,14 +24,19 @@ export function treatmentOf(t: Txn): Treatment {
   return t.inrMinor === null ? 'no-rupee-value' : 'counted';
 }
 
+export const isRefund = (t: Txn) => t.direction === 'credit' && t.category === 'REFUND';
+
 export function totalsOf(txns: Txn[]): Totals {
-  const totals: Totals = { spend: 0, income: 0, count: txns.length, pending: 0, uncounted: 0 };
+  const totals: Totals = { spend: 0, income: 0, refunds: 0, count: txns.length, pending: 0, uncounted: 0 };
   for (const t of txns) {
     const treatment = treatmentOf(t);
     if (treatment === 'own-transfer') continue;
     if (treatment !== 'counted') { totals.uncounted++; continue; }
     if (t.direction === 'debit') totals.spend += t.inrMinor!;
-    else totals.income += t.inrMinor!;
+    else {
+      totals.income += t.inrMinor!;
+      if (isRefund(t)) totals.refunds += t.inrMinor!;
+    }
     if (t.status === 'PENDING') totals.pending++;
   }
   return totals;

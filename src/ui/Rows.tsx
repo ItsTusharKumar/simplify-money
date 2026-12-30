@@ -44,38 +44,49 @@ export const DayRow = memo(function DayRow({ label, theme }: { label: string; th
   return <Text style={[styles.day, { color: theme.muted }]}>{label}</Text>;
 });
 
-type HeaderProps = { group: MonthGroup; searching: boolean; partial: boolean; theme: Theme };
+/** Totals are shown only once the whole history is here. Until then they would be a wrong number. */
+export type TotalsState = 'ready' | 'loading' | 'stopped';
 
-export const MonthHeader = memo(function MonthHeader({ group, searching, partial, theme }: HeaderProps) {
+type HeaderProps = { group: MonthGroup; searching: boolean; state: TotalsState; theme: Theme };
+
+export const MonthHeader = memo(function MonthHeader({ group, searching, state, theme }: HeaderProps) {
   const { totals } = group;
-  const notes = [
-    partial && !searching ? 'So far, more to load' : '',
+  const ready = state === 'ready';
+  const notes = !ready ? '' : [
     totals.pending ? `Includes ${totals.pending} pending` : '',
     totals.uncounted ? `${totals.uncounted} not counted` : '',
   ].filter(Boolean).join(' · ');
   return (
     <View accessible accessibilityRole="header"
+      accessibilityLabel={ready ? undefined : `${monthLabel(group.month)}, totals not ready yet`}
       style={[styles.month, { backgroundColor: theme.raised, borderColor: theme.line }]}>
       <View style={styles.monthTop}>
         <Text style={[styles.monthName, { color: theme.ink }]}>{monthLabel(group.month)}</Text>
         <Text style={[styles.small, { color: theme.muted }]}>
-          {totals.count} {searching ? 'found' : totals.count === 1 ? 'transaction' : 'transactions'}
+          {totals.count} {!ready ? 'so far' : searching ? 'found' : totals.count === 1 ? 'transaction' : 'transactions'}
         </Text>
       </View>
       <View style={styles.totals}>
-        <Total label="Spent" value={formatMoney(totals.spend)} color={theme.ink} theme={theme} />
-        <Total label="Earned" value={formatMoney(totals.income)} color={theme.income} theme={theme} />
+        <Total label="Spent" value={formatMoney(totals.spend)} state={state} color={theme.ink} theme={theme} />
+        <Total label="Earned" value={formatMoney(totals.income)} state={state} color={theme.income} theme={theme} />
       </View>
+      {ready && totals.refunds ? (
+        <Text style={[styles.small, { color: theme.muted }]}>Earned includes {formatMoney(totals.refunds)} in refunds</Text>
+      ) : null}
       {notes ? <Text style={[styles.small, { color: theme.warning }]}>{notes}</Text> : null}
     </View>
   );
 });
 
-function Total({ label, value, color, theme }: { label: string; value: string; color: string; theme: Theme }) {
+function Total({ label, value, state, color, theme }: {
+  label: string; value: string; state: TotalsState; color: string; theme: Theme;
+}) {
   return (
     <View style={styles.total}>
       <Text style={[styles.small, { color: theme.muted }]}>{label}</Text>
-      <Text style={[styles.totalValue, { color }]}>{value}</Text>
+      {state === 'ready' ? <Text style={[styles.totalValue, { color }]}>{value}</Text>
+        : state === 'loading' ? <View style={[styles.skeleton, { backgroundColor: theme.line }]} />
+          : <Text style={[styles.waiting, { color: theme.muted }]}>Not ready</Text>}
     </View>
   );
 }
@@ -93,5 +104,8 @@ const styles = StyleSheet.create({
   monthName: { fontSize: 17, fontWeight: '700' },
   totals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
   total: { flexGrow: 1, flexBasis: 130 },
-  totalValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  // Both stand in for one line of totalValue, so nothing moves when the number arrives.
+  skeleton: { height: 16, width: 112, borderRadius: 4, marginVertical: 4 },
+  waiting: { fontSize: 14, lineHeight: 24 },
+  totalValue: { lineHeight: 24, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });
