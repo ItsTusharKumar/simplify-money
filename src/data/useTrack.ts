@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Txn } from '../core/normalize';
+import type { BudgetChange } from '../core/spending';
 import { createApi, HttpError, NetworkError } from './api';
 import { openPhoneDb } from './expoDb';
 import { databaseNameFor } from './settings';
@@ -23,6 +24,7 @@ export function useTrack(serverUrl: string) {
   const [transactions, setTransactions] = useState<Txn[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [unreadable, setUnreadable] = useState(0);
+  const [budgets, setBudgets] = useState<BudgetChange[]>([]);
   const [status, setStatus] = useState<SyncStatus>({ phase: 'syncing', lastSyncedAt: null, problem: null });
   const refreshRef = useRef<(byHand: boolean) => Promise<void>>(async () => {});
 
@@ -83,8 +85,10 @@ export function useTrack(serverUrl: string) {
         }
       };
 
+      const saved = await opened.budgets();
       await draw();
       if (closed) return;
+      setBudgets(saved);
       setStore(opened);
       refreshRef.current = refresh;
       await refresh(false);
@@ -108,5 +112,8 @@ export function useTrack(serverUrl: string) {
   }, [serverUrl]);
 
   const refresh = useCallback(() => refreshRef.current(true), []);
-  return { store, transactions, accounts, unreadable, status, refresh };
+  const saveBudget = useCallback(async (change: BudgetChange) => {
+    if (store) setBudgets(await store.saveBudget(change));
+  }, [store]);
+  return { store, transactions, accounts, unreadable, budgets, status, refresh, saveBudget };
 }

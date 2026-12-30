@@ -35,7 +35,8 @@ FIXTURES=/path/to/data npm test   # the checkpoint test, against other data
 |---|---|
 | `tests/core.test.ts` | Wrong paise, wrong grouping, wrong Indian month, a record shape we stop reading |
 | `tests/sync.test.ts` | Lost or repeated rows, old data beating new, a failure clearing the screen. One test kills the app at every single database statement and checks that the next launch recovers |
-| `tests/checkpoint.test.ts` | Runs the real mock server, with its 500, 429, 503 and slow pages, and compares all 13 months and the count with `checkpoint.json` |
+| `tests/spending.test.ts` | Categories that do not add up to the month, a budget in the wrong month, a budget lost in a full re-sync |
+| `tests/checkpoint.test.ts` | Runs the real mock server, with its 500, 429, 503 and slow pages, and compares all 13 months and the count with `checkpoint.json`. Categories must add up to the same totals |
 
 ## How it fits together
 
@@ -51,6 +52,14 @@ API ──> parseRecord ──> SQLite ──> screen
 
 The screen only ever reads from the database, and the network only ever writes to it. That is why losing the
 network cannot take anything off the screen.
+
+## Spending, filter and budgets
+
+- **Spending** shows where the money went, by category, for 1, 3 or 6 months or the whole history. It uses the
+  same rule as the month totals, so the categories always add up to Spent. Tap one to see its transactions.
+- **Filter** narrows the list by category and months, and works together with search.
+- **Budgets** are set per category for the newest month or the one after it. A budget stays until it is changed,
+  and earlier months keep what they had. Budgets are stored apart from bank data, so a sync cannot touch them.
 
 ## Sync
 

@@ -1,4 +1,5 @@
 import type { Parsed, Txn } from '../core/normalize';
+import { withBudget, type BudgetChange } from '../core/spending';
 import type { Db, Queries } from './db';
 
 export type Account = { id: string; bank: string; type: string; last4: string; nickname: string };
@@ -94,6 +95,17 @@ export class Store {
   accounts = async (): Promise<Account[]> => (await readMeta<Account[]>(this.db, 'accounts')) ?? [];
   syncState = async (): Promise<SyncState> => (await readMeta<SyncState>(this.db, 'sync')) ?? EMPTY;
   saveAccounts = (accounts: Account[]) => writeMeta(this.db, 'accounts', accounts);
+
+  budgets = async (): Promise<BudgetChange[]> => (await readMeta<BudgetChange[]>(this.db, 'budgets')) ?? [];
+
+  /** Budgets are the user's own, so they sit apart from anything a sync can replace. */
+  saveBudget(change: BudgetChange): Promise<BudgetChange[]> {
+    return this.db.transaction(async (tx) => {
+      const next = withBudget((await readMeta<BudgetChange[]>(tx, 'budgets')) ?? [], change);
+      await writeMeta(tx, 'budgets', next);
+      return next;
+    });
+  }
 
   /** Claims the store for a new sync. Any sync already writing is fenced off from here on. */
   begin(): Promise<SyncState> {

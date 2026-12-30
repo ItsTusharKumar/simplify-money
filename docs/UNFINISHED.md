@@ -10,5 +10,7 @@
   placeholder until the end, so nobody reads a half-finished number.
 - **A connection that comes back is noticed by retrying** every 3 to 12 seconds, not by listening to the
   phone's network state.
+- **Budgets live only on this phone,** because the API has nowhere to save them. There is no alert when one is
+  close to running out. "Next month" means the month after the newest transaction, not after today's date.
 - **No automated tests of the screens.** Tests cover parsing, totals, storage and sync. The screens were
   checked by hand.

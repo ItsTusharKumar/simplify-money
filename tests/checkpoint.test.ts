@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { mockDir, startMock } from '../scripts/mock.mjs';
 import { decimalToMinor } from '../src/core/money';
 import { groupByMonth } from '../src/core/months';
+import { spendingByCategory } from '../src/core/spending';
 import { createApi } from '../src/data/api';
 import { syncOnce } from '../src/data/sync';
 import { databaseFile } from './helpers';
@@ -41,4 +42,9 @@ it('matches the checkpoint to the paisa, through the 500, 429, 503 and slow page
   const theirs = Object.fromEntries(Object.entries<any>(checkpoint.months)
     .map(([m, t]) => [m, { spend: decimalToMinor(t.spend), income: decimalToMinor(t.income) }]));
   expect(ours).toEqual(theirs);
+
+  // The category screen has to agree with the month it belongs to.
+  const byCategory = Object.fromEntries(Object.keys(theirs).map((m) =>
+    [m, spendingByCategory(rows, { from: m, to: m }).reduce((sum, c) => sum + c.spend, 0)]));
+  expect(byCategory).toEqual(Object.fromEntries(Object.entries(theirs).map(([m, t]) => [m, t.spend])));
 }, 120_000);

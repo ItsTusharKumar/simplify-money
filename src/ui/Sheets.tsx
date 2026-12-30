@@ -10,7 +10,7 @@ import type { Account, Store } from '../data/store';
 import { amountText, countingNote, findAccount, originalAmount } from './describe';
 import { useTheme } from './theme';
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const theme = useTheme();
   return (
     <Modal animationType="slide" onRequestClose={onClose}>

@@ -11,6 +11,7 @@ import { useTrack, type SyncStatus } from '../data/useTrack';
 import { accountName } from './describe';
 import { DayRow, MonthHeader, TxnRow, type TotalsState } from './Rows';
 import { DetailSheet, ServerSheet } from './Sheets';
+import { applyFilter, FilterSheet, filterLabel, NO_FILTER, SpendingSheet, type Filter } from './Spending';
 import { useTheme } from './theme';
 
 type Item =
@@ -40,10 +41,11 @@ export function TrackScreen({ serverUrl, onServerChange }: {
   serverUrl: string; onServerChange: (url: string) => void;
 }) {
   const theme = useTheme();
-  const { store, transactions, accounts, unreadable, status, refresh } = useTrack(serverUrl);
+  const { store, transactions, accounts, unreadable, budgets, status, refresh, saveBudget } = useTrack(serverUrl);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [editingServer, setEditingServer] = useState(false);
+  const [sheet, setSheet] = useState<'server' | 'spending' | 'filter' | null>(null);
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [pulling, setPulling] = useState(false);
   const list = useRef<FlashListRef<Item>>(null);
 
@@ -51,13 +53,17 @@ export function TrackScreen({ serverUrl, onServerChange }: {
   const complete = status.lastSyncedAt !== null;
   const totalsState: TotalsState = complete ? 'ready' : status.problem ? 'stopped' : 'loading';
   const wanted = searchKey(useDeferredValue(query));
-  const searching = wanted !== '';
+  // Newest first, like the transactions they come from.
+  const months = useMemo(() => [...new Set(all.map((t) => t.month))], [all]);
+  const filtering = filter.category !== null || filter.period !== null;
+  const searching = wanted !== '' || filtering;
 
   const found = useMemo(() => {
-    if (!wanted) return all;
+    const base = applyFilter(all, filter, months);
+    if (!wanted) return base;
     // A year of history has a few dozen distinct merchants, so remember each answer.
     const seen = new Map<string, boolean>();
-    return all.filter((t) => {
+    return base.filter((t) => {
       const text = `${t.merchant}\n${humanize(t.category)}`;
       let hit = seen.get(text);
       if (hit === undefined) {
@@ -66,7 +72,7 @@ export function TrackScreen({ serverUrl, onServerChange }: {
       }
       return hit;
     });
-  }, [all, wanted]);
+  }, [all, filter, months, wanted]);
 
   const groups = useMemo(() => groupByMonth(found), [found]);
   const { items, monthAt } = useMemo(() => layOut(groups), [groups]);
@@ -93,9 +99,14 @@ export function TrackScreen({ serverUrl, onServerChange }: {
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
       <View style={styles.bar}>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>Track</Text>
-        <Pressable onPress={() => setEditingServer(true)} accessibilityRole="button" style={styles.tap}>
-          <Text style={[styles.action, { color: theme.accent }]}>Server</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable onPress={() => setSheet('spending')} accessibilityRole="button" style={styles.tap}>
+            <Text style={[styles.action, { color: theme.accent }]}>Spending</Text>
+          </Pressable>
+          <Pressable onPress={() => setSheet('server')} accessibilityRole="button" style={styles.tap}>
+            <Text style={[styles.action, { color: theme.accent }]}>Server</Text>
+          </Pressable>
+        </View>
       </View>
       <StatusLine status={status} loaded={all.length} unreadable={unreadable} onRetry={refresh} />
       <View style={[styles.search, { backgroundColor: theme.raised }]}>
@@ -109,8 +120,23 @@ export function TrackScreen({ serverUrl, onServerChange }: {
           <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" style={styles.tap}>
             <Text style={[styles.action, { color: theme.accent }]}>Clear</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <Pressable disabled={!months.length} onPress={() => setSheet('filter')} accessibilityRole="button" style={styles.tap}>
+            <Text style={[styles.action, { color: theme.accent }]}>Filter</Text>
+          </Pressable>
+        )}
       </View>
+      {filtering ? (
+        <View style={styles.filter}>
+          <Pressable onPress={() => setSheet('filter')} accessibilityRole="button"
+            accessibilityLabel={`Filter: ${filterLabel(filter, months)}. Change`} style={styles.filterText}>
+            <Text style={[styles.chipText, { color: theme.ink }]}>{filterLabel(filter, months)}</Text>
+          </Pressable>
+          <Pressable onPress={() => setFilter(NO_FILTER)} accessibilityRole="button" style={styles.tap}>
+            <Text style={[styles.action, { color: theme.accent }]}>Show all</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {searching ? (
         <Text accessibilityLiveRegion="polite" style={[styles.summary, { color: theme.muted }]}>
           {complete
@@ -145,9 +171,17 @@ export function TrackScreen({ serverUrl, onServerChange }: {
       </View>
       {opened && store
         ? <DetailSheet txn={opened} accounts={accounts} store={store} onClose={() => setOpenId(null)} /> : null}
-      {editingServer ? (
-        <ServerSheet url={serverUrl} onClose={() => setEditingServer(false)}
-          onSave={(url) => { setEditingServer(false); setQuery(''); onServerChange(url); }} />
+      {sheet === 'spending' ? (
+        <SpendingSheet txns={all} months={months} complete={complete} budgets={budgets} onBudget={saveBudget}
+          onOpenCategory={(f) => { setSheet(null); setQuery(''); setFilter(f); }} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === 'filter' ? (
+        <FilterSheet txns={all} months={months} filter={filter} onClose={() => setSheet(null)}
+          onApply={(f) => { setSheet(null); setFilter(f); }} />
+      ) : null}
+      {sheet === 'server' ? (
+        <ServerSheet url={serverUrl} onClose={() => setSheet(null)}
+          onSave={(url) => { setSheet(null); setQuery(''); onServerChange(url); }} />
       ) : null}
     </SafeAreaView>
   );
@@ -202,7 +236,7 @@ function Empty({ loading, searching, complete, query }: {
 }) {
   const theme = useTheme();
   const text = searching
-    ? `Nothing matches “${query.trim()}”${complete ? '.' : ' in what has loaded so far.'}`
+    ? `Nothing matches ${query.trim() ? `“${query.trim()}”` : 'this filter'}${complete ? '.' : ' in what has loaded so far.'}`
     : loading ? 'Loading your transactions.' : complete ? 'No transactions yet.' : 'Nothing is saved on this phone yet.';
   return <Text style={[styles.empty, { color: theme.muted }]}>{text}</Text>;
 }
@@ -215,6 +249,9 @@ const styles = StyleSheet.create({
   action: { fontSize: 15, fontWeight: '600' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 4, minHeight: 32 },
   statusText: { fontSize: 13, lineHeight: 18 },
+  actions: { flexDirection: 'row', gap: 12 },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  filterText: { flex: 1, minHeight: 48, justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 4, borderRadius: 10, paddingHorizontal: 12 },
   searchText: { flex: 1, fontSize: 16, minHeight: 48 },
   summary: { fontSize: 13, lineHeight: 18, paddingHorizontal: 16, paddingVertical: 12 },

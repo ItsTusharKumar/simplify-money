@@ -21,6 +21,12 @@ export function monthLabel(key: string): string {
 export const monthShort = (key: string) =>
   `${MONTHS[Number(key.slice(5)) - 1].slice(0, 3)} ’${key.slice(2, 4)}`;
 
+/** addMonths('2026-12', 1) -> '2027-01' */
+export function addMonths(key: string, n: number): string {
+  const at = Number(key.slice(0, 4)) * 12 + Number(key.slice(5)) - 1 + n;
+  return `${Math.floor(at / 12)}-${pad((at % 12) + 1)}`;
+}
+
 export function dayLabel(ms: number): string {
   const d = ist(ms);
   return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)}`;
